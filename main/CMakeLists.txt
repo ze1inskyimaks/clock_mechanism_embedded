@@ -1,2 +1,12 @@
 idf_component_register(SRCS "clock_mechanism.c"
-                    INCLUDE_DIRS ".")
+                        SRCS "lcd_driver/esp32-smbus/smbus.c"
+                        SRCS "lcd_driver/esp32-i2c-lcd1602/i2c-lcd1602.c"
+                        SRCS "lcd_driver/lcd1602/lcd1602.c"
+                        SRCS "controller_driver/controller-driver.c"
+
+                    INCLUDE_DIRS "."
+                    INCLUDE_DIRS "lcd_driver"
+                    INCLUDE_DIRS "lcd_driver/esp32-smbus"
+                    INCLUDE_DIRS "lcd_driver/esp32-i2c-lcd1602"
+                    INCLUDE_DIRS "lcd_driver/lcd1602"
+                    INCLUDE_DIRS "controller_driver")
