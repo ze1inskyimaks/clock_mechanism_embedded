@@ -26,6 +26,10 @@
 #define LCD_I2C_ADDRESS 0x27
 
 static esp_err_t i2c_master_init(void);
+static bool is_initialized = false;
+
+static lcd_menu_t *home_menu = NULL;
+static lcd_menu_t *current_menu;
 
 esp_err_t lcd1602_init(i2c_lcd1602_info_t **lcd_info) {
     ESP_ERROR_CHECK(i2c_master_init());
@@ -43,6 +47,7 @@ esp_err_t lcd1602_init(i2c_lcd1602_info_t **lcd_info) {
 
     ESP_LOGI(TAG, "LCD1602 initialized at address 0x%02X", LCD_I2C_ADDRESS);
 
+    is_initialized = true;
     return ESP_OK;
 }
 
@@ -65,16 +70,32 @@ static esp_err_t i2c_master_init(void) {
     return ESP_OK;
 }
 
-esp_err_t lcd_menu_init(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
+static esp_err_t lcd_menu_init(lcd_menu_t *menu, lcd_menu_t *before_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+
     if (!menu || !lcd || !items) return ESP_ERR_INVALID_ARG;
     menu->lcd = lcd;
+    menu->before_menu = before_menu;
     menu->items = items;
     menu->item_count = count;
     menu->selected_index = 0;
-    return lcd_menu_render(menu);
+    current_menu = menu;
+    return ESP_OK;
+}
+
+static esp_err_t lcd_menu_exit() {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+    if (!current_menu) return ESP_ERR_INVALID_ARG;
+    current_menu->selected_index = 0;
+    return ESP_OK;
 }
 
 esp_err_t lcd_menu_render(lcd_menu_t *menu) {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+
+    if (!menu) menu = current_menu;
+    if (menu != current_menu) current_menu = menu;
+
     i2c_lcd1602_clear(menu->lcd);
     i2c_lcd1602_home(menu->lcd);
 
@@ -92,17 +113,57 @@ esp_err_t lcd_menu_render(lcd_menu_t *menu) {
     return ESP_OK;
 }
 
-esp_err_t lcd_menu_update(lcd_menu_t *menu, int move) {
-    menu->selected_index += move;
-    if (menu->selected_index < 0)
-        menu->selected_index = menu->item_count - 1;
-    else if (menu->selected_index >= menu->item_count)
-        menu->selected_index = 0;
-    return lcd_menu_render(menu);
+esp_err_t lcd_menu_update(int move) {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+
+    current_menu->selected_index += move;
+    if (current_menu->selected_index < 0)
+        current_menu->selected_index = current_menu->item_count - 1;
+    else if (current_menu->selected_index >= current_menu->item_count)
+        current_menu->selected_index = 0;
+    return lcd_menu_render(current_menu);
 }
 
-esp_err_t lcd_menu_handle_click(lcd_menu_t *menu) {
-    if (menu->items[menu->selected_index].action)
-        menu->items[menu->selected_index].action();
+esp_err_t lcd_menu_handle_click() {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+    int current = current_menu->selected_index;
+
+    if (current_menu->items[current_menu->selected_index].action)
+        current_menu->items[current_menu->selected_index].action();
+    if (current_menu->items[current].included_menu)
+        lcd_menu_render(current_menu->items[current].included_menu);
     return ESP_OK;
 }
+
+esp_err_t lcd_create_menu(lcd_menu_t *menu, lcd_menu_t *before_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+
+    if (before_menu == NULL) {
+        lcd_menu_init(menu, NULL, lcd, items, count);
+        home_menu = menu;
+    }
+    else {
+        menu_item_t *extended_items = malloc(sizeof(menu_item_t) * (count + 2));
+        if (extended_items == NULL) return ESP_ERR_NO_MEM;
+
+        for (int i = 0; i < count; i++) {
+            extended_items[i] = items[i];
+        }
+
+        extended_items[count].title = "Back";
+        extended_items[count].action = lcd_menu_exit;
+        extended_items[count].included_menu = before_menu;
+
+        extended_items[count + 1].title = "HOME";
+        extended_items[count + 1].action = lcd_menu_exit;
+        extended_items[count + 1].included_menu = home_menu;
+
+        lcd_menu_init(menu, before_menu, lcd, extended_items, count + 2);
+    }
+    return ESP_OK;
+}
+
+/*esp_err_t lcd_add_item_to_menu(lcd_menu_t *menu, const char *title, esp_err_t (*action)(void), lcd_menu_t *included_menu) {
+
+    return ESP_OK;
+}*/
