@@ -3,8 +3,10 @@
 #include <esp_err.h>
 #include <esp_log.h>
 #include "driver/i2c.h"
+
 #include "smbus.h"
 #include "i2c-lcd1602.h"
+#include "controller-driver.h"
 
 #define TAG "lcd1602"
 
@@ -60,5 +62,47 @@ static esp_err_t i2c_master_init(void) {
 
     ESP_LOGI(TAG, "I2C initialized on SDA=%d SCL=%d", I2C_MASTER_SDA_IO, I2C_MASTER_SCL_IO);
 
+    return ESP_OK;
+}
+
+esp_err_t lcd_menu_init(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
+    if (!menu || !lcd || !items) return ESP_ERR_INVALID_ARG;
+    menu->lcd = lcd;
+    menu->items = items;
+    menu->item_count = count;
+    menu->selected_index = 0;
+    return lcd_menu_render(menu);
+}
+
+esp_err_t lcd_menu_render(lcd_menu_t *menu) {
+    i2c_lcd1602_clear(menu->lcd);
+    i2c_lcd1602_home(menu->lcd);
+
+    int start = menu->selected_index;
+    int next = (start + 1) % menu->item_count;
+
+    // Поточний пункт зі стрілкою
+    char line1[17];
+    snprintf(line1, sizeof(line1), ">%s", menu->items[start].title);
+    i2c_lcd1602_write_string(menu->lcd, line1);
+
+    // Другий пункт нижче
+    i2c_lcd1602_move_cursor(menu->lcd, 0, 1);
+    i2c_lcd1602_write_string(menu->lcd, menu->items[next].title);
+    return ESP_OK;
+}
+
+esp_err_t lcd_menu_update(lcd_menu_t *menu, int move) {
+    menu->selected_index += move;
+    if (menu->selected_index < 0)
+        menu->selected_index = menu->item_count - 1;
+    else if (menu->selected_index >= menu->item_count)
+        menu->selected_index = 0;
+    return lcd_menu_render(menu);
+}
+
+esp_err_t lcd_menu_handle_click(lcd_menu_t *menu) {
+    if (menu->items[menu->selected_index].action)
+        menu->items[menu->selected_index].action();
     return ESP_OK;
 }
