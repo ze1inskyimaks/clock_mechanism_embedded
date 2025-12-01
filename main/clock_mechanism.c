@@ -7,6 +7,7 @@
 
 #include "hal/adc_types.h"
 #include "controller-driver.h"
+#include "buzzer_driver.h"
 
 #define delay(x) vTaskDelay(x / portTICK_PERIOD_MS);
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
@@ -15,6 +16,7 @@
 #define VRX_Controller ADC_CHANNEL_0
 #define VRY_Controller ADC_CHANNEL_3
 #define SW GPIO_NUM_14
+#define BUZZER_PIN GPIO_NUM_18
 
 void app_main(void) {
     i2c_lcd1602_info_t * lcd_info = nullptr;
@@ -26,6 +28,7 @@ void app_main(void) {
 
     lcd1602_init(&lcd_info);
     controller_init(&config);
+    buzzer_init(BUZZER_PIN);
 
     i2c_lcd1602_home(lcd_info);
     i2c_lcd1602_write_string(lcd_info, "Initialization!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");

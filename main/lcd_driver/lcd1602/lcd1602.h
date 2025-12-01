@@ -13,12 +13,11 @@ typedef struct menu_item_t menu_item_t;
 struct menu_item_t {
     const char *title;
     esp_err_t (*action)(void);
-    lcd_menu_t *included_menu;
+    lcd_menu_t **included_menu;
 };
 
 struct lcd_menu_t {
     i2c_lcd1602_info_t *lcd;
-    lcd_menu_t *before_menu;
     menu_item_t *items;
     int item_count;
     int selected_index;
@@ -30,5 +29,5 @@ esp_err_t lcd_menu_render(lcd_menu_t *menu);
 esp_err_t lcd_menu_handle_click();
 
 
-esp_err_t lcd_create_menu(lcd_menu_t *menu, lcd_menu_t *before_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count);
+esp_err_t lcd_create_menu(lcd_menu_t *menu, bool is_main_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count);
 #endif //CLOCK_MECHANISM_LCD1602_H

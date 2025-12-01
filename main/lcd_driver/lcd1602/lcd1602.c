@@ -1,12 +1,12 @@
 ﻿#include "lcd1602.h"
 
+#include <buzzer_driver.h>
 #include <esp_err.h>
 #include <esp_log.h>
 #include "driver/i2c.h"
 
 #include "smbus.h"
 #include "i2c-lcd1602.h"
-#include "controller-driver.h"
 
 #define TAG "lcd1602"
 
@@ -29,6 +29,7 @@ static esp_err_t i2c_master_init(void);
 static bool is_initialized = false;
 
 static lcd_menu_t *home_menu = NULL;
+static lcd_menu_t *before_menu = NULL;
 static lcd_menu_t *current_menu;
 
 esp_err_t lcd1602_init(i2c_lcd1602_info_t **lcd_info) {
@@ -70,12 +71,9 @@ static esp_err_t i2c_master_init(void) {
     return ESP_OK;
 }
 
-static esp_err_t lcd_menu_init(lcd_menu_t *menu, lcd_menu_t *before_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
-    if (!is_initialized) return ESP_ERR_INVALID_ARG;
-
+static esp_err_t lcd_menu_init(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
     if (!menu || !lcd || !items) return ESP_ERR_INVALID_ARG;
     menu->lcd = lcd;
-    menu->before_menu = before_menu;
     menu->items = items;
     menu->item_count = count;
     menu->selected_index = 0;
@@ -87,6 +85,14 @@ static esp_err_t lcd_menu_exit() {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
     if (!current_menu) return ESP_ERR_INVALID_ARG;
     current_menu->selected_index = 0;
+    home_menu->selected_index = 0;
+    return ESP_OK;
+}
+
+static esp_err_t lcd_menu_back() {
+    if (!is_initialized) return ESP_ERR_INVALID_ARG;
+    if (!current_menu) return ESP_ERR_INVALID_ARG;
+    current_menu->selected_index = 0;
     return ESP_OK;
 }
 
@@ -94,7 +100,10 @@ esp_err_t lcd_menu_render(lcd_menu_t *menu) {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
 
     if (!menu) menu = current_menu;
-    if (menu != current_menu) current_menu = menu;
+    if (menu != current_menu) {
+        before_menu = current_menu;
+        current_menu = menu;
+    }
 
     i2c_lcd1602_clear(menu->lcd);
     i2c_lcd1602_home(menu->lcd);
@@ -117,10 +126,14 @@ esp_err_t lcd_menu_update(int move) {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
 
     current_menu->selected_index += move;
-    if (current_menu->selected_index < 0)
+    if (current_menu->selected_index < 0) {
         current_menu->selected_index = current_menu->item_count - 1;
-    else if (current_menu->selected_index >= current_menu->item_count)
+        buzzer_beep(2000, 50);
+    }
+    else if (current_menu->selected_index >= current_menu->item_count) {
         current_menu->selected_index = 0;
+        buzzer_beep(2000, 50);
+    }
     return lcd_menu_render(current_menu);
 }
 
@@ -128,18 +141,20 @@ esp_err_t lcd_menu_handle_click() {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
     int current = current_menu->selected_index;
 
+    buzzer_beep(1000, 100);
     if (current_menu->items[current_menu->selected_index].action)
         current_menu->items[current_menu->selected_index].action();
-    if (current_menu->items[current].included_menu)
-        lcd_menu_render(current_menu->items[current].included_menu);
+    if (current_menu->items[current].included_menu) {
+        lcd_menu_render(*(current_menu->items[current].included_menu));
+    }
     return ESP_OK;
 }
 
-esp_err_t lcd_create_menu(lcd_menu_t *menu, lcd_menu_t *before_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
+esp_err_t lcd_create_menu(lcd_menu_t *menu, bool is_main_menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count) {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
 
-    if (before_menu == NULL) {
-        lcd_menu_init(menu, NULL, lcd, items, count);
+    if (is_main_menu == 1) {
+        lcd_menu_init(menu, lcd, items, count);
         home_menu = menu;
     }
     else {
@@ -151,14 +166,14 @@ esp_err_t lcd_create_menu(lcd_menu_t *menu, lcd_menu_t *before_menu, i2c_lcd1602
         }
 
         extended_items[count].title = "Back";
-        extended_items[count].action = lcd_menu_exit;
-        extended_items[count].included_menu = before_menu;
+        extended_items[count].action = lcd_menu_back;
+        extended_items[count].included_menu = &before_menu;
 
         extended_items[count + 1].title = "HOME";
         extended_items[count + 1].action = lcd_menu_exit;
-        extended_items[count + 1].included_menu = home_menu;
+        extended_items[count + 1].included_menu = &home_menu;
 
-        lcd_menu_init(menu, before_menu, lcd, extended_items, count + 2);
+        lcd_menu_init(menu, lcd, extended_items, count + 2);
     }
     return ESP_OK;
 }
