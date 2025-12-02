@@ -18,37 +18,23 @@ esp_err_t scenario_init(i2c_lcd1602_info_t *lcd) {
     lcd_info = lcd;
     static lcd_menu_t menu;
     static lcd_menu_t included_menu;
-    static lcd_menu_t *included_menu_ptr = &included_menu;
+    static lcd_menu_t menu_in_included_menu;
     static menu_item_t items[] = {
         {"Bluetooth", action_bluetooth, NULL},
-        {"WiFi", action_wifi, &included_menu_ptr},
+        {"WiFi", action_wifi, &included_menu},
         {"Settings", action_settings, NULL},
     };
     static menu_item_t items_in_included_menu[] = {
-        {"SA", action_wifi, NULL},
+        {"SA", action_wifi, &menu_in_included_menu},
         {"sa", action_bluetooth, NULL},
     };
-    lcd_create_menu(&menu, 1, lcd, items, ARRAY_LEN(items));
-    lcd_create_menu(&included_menu, 0, lcd, items_in_included_menu, ARRAY_LEN(items_in_included_menu));
+    static menu_item_t items_in_included_menu_in_included[] = {
+        {"A", action_wifi, NULL},
+        {"a", action_bluetooth, NULL},
+    };
+    lcd_create_menu(&menu, lcd, items, ARRAY_LEN(items));
+    lcd_create_menu(&included_menu, lcd, items_in_included_menu, ARRAY_LEN(items_in_included_menu));
+    lcd_create_menu(&menu_in_included_menu, lcd, items_in_included_menu_in_included, ARRAY_LEN(items_in_included_menu_in_included));
     lcd_menu_render(&menu);
     return ESP_OK;
 }
-
-/*
-lcd_info = lcd;
-    static lcd_menu_t menu;
-    static lcd_menu_t included_menu;
-    static menu_item_t items[] = {
-        {"WiFi", action_wifi, &included_menu},
-        {"Bluetooth", action_bluetooth, NULL},
-        {"Settings", action_settings, NULL},
-    };
-    static menu_item_t items_in_included_menu[] = {
-        {"SA", action_wifi, NULL},
-        {"sa", action_bluetooth, NULL},
-    };
-    lcd_create_menu(&menu, 1, lcd, items, ARRAY_LEN(items));
-    lcd_create_menu(&included_menu, 0, lcd, items_in_included_menu, ARRAY_LEN(items_in_included_menu));
-    lcd_menu_render(&menu);
-    return ESP_OK;
- */
