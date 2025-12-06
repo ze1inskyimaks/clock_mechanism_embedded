@@ -20,6 +20,7 @@
 #define BUZZER_PIN GPIO_NUM_18
 
 void app_main(void) {
+    ESP_LOGI(TAG, "Init GPIO");
     i2c_lcd1602_info_t * lcd_info = nullptr;
     controller_config_t config = {
         .adc_channel_vrx_t = VRX_Controller,
@@ -27,12 +28,16 @@ void app_main(void) {
         .pin_sw_t = SW
     };
 
-    lcd1602_init(&lcd_info);
-    controller_init(&config);
-    buzzer_init(BUZZER_PIN);
+    ESP_LOGI(TAG, "Init LCD");
+    ESP_ERROR_CHECK(lcd1602_init(&lcd_info));
+    ESP_LOGI(TAG, "Init 1");
+    ESP_ERROR_CHECK(controller_init(&config));
+    ESP_LOGI(TAG, "Init 2");
+    ESP_ERROR_CHECK(buzzer_init(BUZZER_PIN));
 
+    ESP_LOGI(TAG, "Print Start Text");
     i2c_lcd1602_home(lcd_info);
-    i2c_lcd1602_write_string(lcd_info, "Initialization!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+    i2c_lcd1602_write_string(lcd_info, "Initialization!!!!!!!!!!!!");
     delay(500);
 
     int x_coordination = 0, y_coordination = 0, sw_val = 0;
