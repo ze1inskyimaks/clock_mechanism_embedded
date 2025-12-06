@@ -5,6 +5,7 @@ idf_component_register(SRCS "clock_mechanism.c"
                         SRCS "controller_driver/controller-driver.c"
                         SRCS "lcd_driver/lcd1602/scenario/standart_scenario/standart_scenario.c"
                         SRCS "buzzer_driver/buzzer_driver.c"
+                        SRCS "remotes_protocol/wifi_protocol/wifi_protocol.c"
 
                     INCLUDE_DIRS "."
                     INCLUDE_DIRS "lcd_driver"
@@ -14,4 +15,9 @@ idf_component_register(SRCS "clock_mechanism.c"
                     INCLUDE_DIRS "controller_driver"
                     INCLUDE_DIRS "lcd_driver/lcd1602/scenario"
                     INCLUDE_DIRS "lcd_driver/lcd1602/scenario/standart_scenario"
-                    INCLUDE_DIRS "buzzer_driver")
+                    INCLUDE_DIRS "buzzer_driver"
+                    INCLUDE_DIRS "remotes_protocol"
+                    INCLUDE_DIRS "remotes_protocol/wifi_protocol"
+
+
+)

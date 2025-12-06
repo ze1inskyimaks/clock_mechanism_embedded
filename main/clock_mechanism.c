@@ -8,6 +8,7 @@
 #include "hal/adc_types.h"
 #include "controller-driver.h"
 #include "buzzer_driver.h"
+//#include <wifi_protocol.h>
 
 #define delay(x) vTaskDelay(x / portTICK_PERIOD_MS);
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
@@ -36,8 +37,10 @@ void app_main(void) {
 
     int x_coordination = 0, y_coordination = 0, sw_val = 0;
 
+    //wifi_init();
     scenario_init(lcd_info);
     while (1) {
+
         controller_get_x_and_y(&x_coordination, &y_coordination, &sw_val);
 
         if (y_coordination < 1500) lcd_menu_update(-1); // вгору
@@ -46,5 +49,7 @@ void app_main(void) {
         if (sw_val == 1) lcd_menu_handle_click(); // вибір
 
         delay(150);
+        //wifi_scan();
+        //delay(15000);
     }
 }
