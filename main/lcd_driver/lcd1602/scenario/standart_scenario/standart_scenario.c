@@ -9,7 +9,13 @@
     #include <string.h>
     #include <wifi_protocol.h>
 
+    #define WIFI_MENU_EXTRA 2
+    #define MAX_SSID_LEN 32
     #define DEFAULT_SCAN_LIST_SIZE 10
+    #define DEFAULT_SCAN_LIST_SIZE 10
+    static char wifi_title_buffers[DEFAULT_SCAN_LIST_SIZE][MAX_SSID_LEN];
+    static bool menu_wifi_initialized = false;
+
     #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
     static const char *TAG = "scenario";
 
@@ -58,35 +64,33 @@ static menu_item_t items_in_included_menu_in_included[] = {
     esp_err_t action_wifi() {
         ESP_ERROR_CHECK(wifi_scan(&numberOfAP, ap_information));
 
-        free_wifi_menu_items();
-        memset(items_wifi, 0, sizeof(items_wifi));
-        for(int i = 0; i < numberOfAP && i < DEFAULT_SCAN_LIST_SIZE; i++) {
-            size_t len = strlen((char*)ap_information[i].ssid) + 1;
-            items_wifi[i].title = malloc(len);
-            if (items_wifi[i].title) {
-                snprintf(items_wifi[i].title, len, "%s", ap_information[i].ssid);
-            } else {
-                ESP_LOGE(TAG, "Error with memory malloc");
-            numberOfAP = i;
-            break;
-        }
-        }
+        uint16_t actualAPs = 0;
+        for (int i = 0; i < numberOfAP && i < DEFAULT_SCAN_LIST_SIZE; i++) {
+            if (strlen((char*)ap_information[i].ssid) == 0) continue;
 
-        last_numberOfAP = numberOfAP;
-        lcd_create_menu(&menu_wifi, lcd_info, items_wifi, (int)numberOfAP);
+            strncpy(wifi_title_buffers[i], (char*)ap_information[i].ssid, MAX_SSID_LEN - 1);
+            wifi_title_buffers[i][MAX_SSID_LEN - 1] = '\0';
+
+            items_wifi[i].title = wifi_title_buffers[i];
+            items_wifi[i].action = NULL;
+            items_wifi[i].included_menu = NULL;
+
+            actualAPs++;
+        }
 
         menu_wifi.before_menu = get_current_menu();
 
+        if (!menu_wifi_initialized) {
+            lcd_create_menu(&menu_wifi, lcd_info, items_wifi, actualAPs);
+            menu_wifi.before_menu = get_current_menu();
+            menu_wifi_initialized = true;
+        } else {
+            for (int i = 0; i < actualAPs; i++) {
+                menu_wifi.items[i].title = items_wifi[i].title;
+            }
+            menu_wifi.item_count = actualAPs + WIFI_MENU_EXTRA;
+        }
+
         lcd_menu_render(&menu_wifi);
         return ESP_OK;
-    }
-
-    void free_wifi_menu_items(void) {
-        for (int i = 0; i < last_numberOfAP; i++) {
-            if (items_wifi[i].title) {
-                free(items_wifi[i].title);
-                items_wifi[i].title = NULL;
-            }
-        }
-        last_numberOfAP = 0;
     }
