@@ -51,6 +51,6 @@ esp_err_t controller_get_x_and_y(int *x_coordination,int *y_coordination, int *s
 
     *sw_val = !gpio_get_level(controller_config.pin_sw_t);
 
-    ESP_LOGI(TAG, "x: %d, y: %d, sw: %d", *x_coordination, *y_coordination, *sw_val);
+    //ESP_LOGI(TAG, "x: %d, y: %d, sw: %d", *x_coordination, *y_coordination, *sw_val);
     return ESP_OK;
 }

@@ -179,6 +179,10 @@ esp_err_t lcd_create_menu(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_item_t
     return ESP_OK;
 }
 
+lcd_menu_t* get_current_menu() {
+    return current_menu;
+}
+
 /*esp_err_t lcd_add_item_to_menu(lcd_menu_t *menu, const char *title, esp_err_t (*action)(void), lcd_menu_t *included_menu) {
 
     return ESP_OK;

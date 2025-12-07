@@ -30,4 +30,6 @@ esp_err_t lcd_menu_render(lcd_menu_t *menu);
 esp_err_t lcd_menu_handle_click();
 
 esp_err_t lcd_create_menu(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_item_t *items, int count);
+
+lcd_menu_t* get_current_menu();
 #endif //CLOCK_MECHANISM_LCD1602_H

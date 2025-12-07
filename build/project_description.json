@@ -1,7 +1,7 @@
 {
     "version":            "1.2",
     "project_name":       "clock_mechanism",
-    "project_version":    "2301633-dirty",
+    "project_version":    "d8eb4ee-dirty",
     "project_path":       "D:/Embedded/esp_project/clock_mechanism",
     "idf_path":           "D:/Embedded/esp/esp-idf",
     "build_dir":          "D:/Embedded/esp_project/clock_mechanism/build",
