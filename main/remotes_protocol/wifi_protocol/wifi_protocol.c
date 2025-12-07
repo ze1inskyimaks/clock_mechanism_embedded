@@ -1,8 +1,4 @@
-﻿//
-// Created by autoh on 03.12.2025.
-//
-
-#include "wifi_protocol.h"
+﻿#include "wifi_protocol.h"
 
 #include <esp_ota_ops.h>
 #include <mqtt_client.h>
@@ -25,7 +21,9 @@ static wifi_protocol_config_t wifi_config = {0};
 static EventGroupHandle_t wifi_event_group;
 const int CONNECTED_BIT = BIT0;
 static esp_netif_t *sta_netif = NULL;
+
 static const char *TAG = "wifi";
+
 
 static void event_handler(void* arg, esp_event_base_t event_base,
                                 int32_t event_id, void* event_data)
@@ -101,22 +99,29 @@ esp_err_t wifi_init() {
     return ESP_OK;
 }
 
-void wifi_scan()
+esp_err_t wifi_scan(uint16_t *number, wifi_ap_record_t *ap_info)
 {
-    uint16_t number = DEFAULT_SCAN_LIST_SIZE;
-    wifi_ap_record_t ap_info[DEFAULT_SCAN_LIST_SIZE];
-    uint16_t ap_count = 0;
-    memset(ap_info, 0, sizeof(ap_info));
+    wifi_mode_t mode;
+    esp_err_t err = esp_wifi_get_mode(&mode);
 
-    esp_wifi_scan_start(NULL, true);
+    if (err == ESP_ERR_WIFI_NOT_INIT) {
+        ESP_LOGE(TAG, "WiFi is NOT initialized!");
+        return ESP_FAIL;
+    }
+
+    uint16_t ap_count = 0;
+    memset(ap_info, 0, sizeof(*ap_info));
+
+    ESP_ERROR_CHECK(esp_wifi_scan_start(NULL, true));
 
     ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
-    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
+    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(number, ap_info));
     ESP_LOGI(TAG, "Total APs scanned = %u, actual AP number ap_info holds = %u", ap_count, number);
 
-    for (int i = 0; i < number; i++) {
+    return ESP_OK;
+    /*for (int i = 0; i < *number; i++) {
         ESP_LOGI(TAG, "SSID \t\t%s", ap_info[i].ssid);
         ESP_LOGI(TAG, "RSSI \t\t%d", ap_info[i].rssi);
         ESP_LOGI(TAG, "Channel \t\t%d", ap_info[i].primary);
-    }
+    }*/
 }

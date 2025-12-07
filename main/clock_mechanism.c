@@ -1,4 +1,5 @@
 #include <esp_log.h>
+#include <esp_wifi_types_generic.h>
 #include <stdio.h>
 #include <smbus.h>
 #include <i2c-lcd1602.h>
@@ -8,11 +9,13 @@
 #include "hal/adc_types.h"
 #include "controller-driver.h"
 #include "buzzer_driver.h"
-//#include <wifi_protocol.h>
+#include <wifi_protocol.h>
 
 #define delay(x) vTaskDelay(x / portTICK_PERIOD_MS);
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
 #define TAG "clock_mechanism"
+
+#define DEFAULT_SCAN_LIST_SIZE 10
 
 #define VRX_Controller ADC_CHANNEL_0
 #define VRY_Controller ADC_CHANNEL_3
@@ -42,7 +45,7 @@ void app_main(void) {
 
     int x_coordination = 0, y_coordination = 0, sw_val = 0;
 
-    //wifi_init();
+    wifi_init();
     scenario_init(lcd_info);
     while (1) {
 
@@ -54,7 +57,12 @@ void app_main(void) {
         if (sw_val == 1) lcd_menu_handle_click(); // вибір
 
         delay(150);
-        //wifi_scan();
-        //delay(15000);
+        /*wifi_scan(&number, ap_info);
+        for (int i = 0; i < number; i++) {
+            ESP_LOGI(TAG, "SSID \t\t%s", ap_info[i].ssid);
+            ESP_LOGI(TAG, "RSSI \t\t%d", ap_info[i].rssi);
+            ESP_LOGI(TAG, "Channel \t\t%d", ap_info[i].primary);
+        }
+        delay(15000);*/
     }
 }
