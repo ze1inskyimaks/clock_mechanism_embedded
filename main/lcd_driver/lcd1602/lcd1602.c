@@ -84,6 +84,7 @@ static esp_err_t lcd_menu_init(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_i
 static esp_err_t lcd_menu_exit() {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
     if (!current_menu) return ESP_ERR_INVALID_ARG;
+
     current_menu->selected_index = 0;
     home_menu->selected_index = 0;
     return ESP_OK;
@@ -92,6 +93,18 @@ static esp_err_t lcd_menu_exit() {
 static esp_err_t lcd_menu_back() {
     if (!is_initialized) return ESP_ERR_INVALID_ARG;
     if (!current_menu) return ESP_ERR_INVALID_ARG;
+
+    if (!current_menu->before_menu) {
+        ESP_LOGW(TAG, "No parent menu, staying in current menu");
+        return ESP_OK;
+    }
+
+    if (!current_menu->before_menu->lcd) {
+        ESP_LOGE(TAG, "Parent menu has NULL lcd pointer!");
+        ESP_LOGE(TAG, "Parent menu address: %p", current_menu->before_menu);
+        return ESP_ERR_INVALID_STATE;
+    }
+
     current_menu->selected_index = 0;
     current_menu = current_menu->before_menu;
 
@@ -182,8 +195,3 @@ esp_err_t lcd_create_menu(lcd_menu_t *menu, i2c_lcd1602_info_t *lcd, menu_item_t
 lcd_menu_t* get_current_menu() {
     return current_menu;
 }
-
-/*esp_err_t lcd_add_item_to_menu(lcd_menu_t *menu, const char *title, esp_err_t (*action)(void), lcd_menu_t *included_menu) {
-
-    return ESP_OK;
-}*/

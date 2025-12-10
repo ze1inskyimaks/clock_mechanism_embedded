@@ -21,7 +21,6 @@
 
 
     static uint16_t numberOfAP = DEFAULT_SCAN_LIST_SIZE;
-    static uint16_t last_numberOfAP = 0;
     static wifi_ap_record_t ap_information[DEFAULT_SCAN_LIST_SIZE];
 
     esp_err_t action_wifi();
@@ -63,6 +62,7 @@ static menu_item_t items_in_included_menu_in_included[] = {
 
     esp_err_t action_wifi() {
         ESP_ERROR_CHECK(wifi_scan(&numberOfAP, ap_information));
+        lcd_menu_t *parent_menu = get_current_menu();
 
         uint16_t actualAPs = 0;
         for (int i = 0; i < numberOfAP && i < DEFAULT_SCAN_LIST_SIZE; i++) {
@@ -78,17 +78,23 @@ static menu_item_t items_in_included_menu_in_included[] = {
             actualAPs++;
         }
 
-        menu_wifi.before_menu = get_current_menu();
-
         if (!menu_wifi_initialized) {
             lcd_create_menu(&menu_wifi, lcd_info, items_wifi, actualAPs);
-            menu_wifi.before_menu = get_current_menu();
+            menu_wifi.before_menu = parent_menu;
             menu_wifi_initialized = true;
         } else {
             for (int i = 0; i < actualAPs; i++) {
                 menu_wifi.items[i].title = items_wifi[i].title;
+                menu_wifi.items[i].action = NULL;
+                menu_wifi.items[i].included_menu = NULL;
             }
+
             menu_wifi.item_count = actualAPs + WIFI_MENU_EXTRA;
+
+            if (menu_wifi.selected_index >= menu_wifi.item_count) {
+                menu_wifi.selected_index = 0;
+            }
+            menu_wifi.before_menu = parent_menu;
         }
 
         lcd_menu_render(&menu_wifi);

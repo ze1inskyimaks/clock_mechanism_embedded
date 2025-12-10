@@ -10,8 +10,9 @@
 #include "controller-driver.h"
 #include "buzzer_driver.h"
 #include <wifi_protocol.h>
+#include <esp-now_protocol.h>
 
-#define delay(x) vTaskDelay(x / portTICK_PERIOD_MS);
+#define delay(x) vTaskDelay((x) / portTICK_PERIOD_MS)
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
 #define TAG "clock_mechanism"
 
@@ -46,6 +47,7 @@ void app_main(void) {
     int x_coordination = 0, y_coordination = 0, sw_val = 0;
 
     wifi_init();
+    esp_now_initialization();
     scenario_init(lcd_info);
     while (1) {
 
