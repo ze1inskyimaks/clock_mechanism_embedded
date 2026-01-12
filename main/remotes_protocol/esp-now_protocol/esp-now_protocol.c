@@ -56,11 +56,25 @@ void recv_cb(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
 
     add_peer_if_needed(mac);
 
+    if (len != sizeof(dht_data_t)) {
+        ESP_LOGW(TAG, "Invalid packet size: %d, when needed size %d", len, sizeof(dht_data_t));
+        return;
+    }
+
     char buf[64];
     memcpy(buf, data, len);
     buf[len] = 0;
-
     ESP_LOGI(TAG, "Data: %s", buf);
+
+    dht_data_t dht_data;
+    memcpy(&dht_data, data, sizeof(dht_data));
+
+    ESP_LOGI(TAG,
+        "FROM %02X:%02X:%02X:%02X:%02X:%02X → T=%d°C  H=%d%%",
+        info->src_addr[0], info->src_addr[1], info->src_addr[2],
+        info->src_addr[3], info->src_addr[4], info->src_addr[5],
+        dht_data.temperature, dht_data.humidity
+    );
 }
 
 void send_cb(const esp_now_send_info_t *info)

@@ -6,5 +6,10 @@
 #define CLOCK_MECHANISM_ESP_NOW_PROTOCOL_H
 #include <esp_err.h>
 
+typedef struct {
+    int16_t temperature;
+    int16_t humidity;
+} dht_data_t;
+
 esp_err_t esp_now_initialization();
 #endif //CLOCK_MECHANISM_ESP_NOW_PROTOCOL_H
